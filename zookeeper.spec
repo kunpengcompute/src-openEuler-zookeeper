@@ -1,5 +1,5 @@
-%define rel_ver 3.9.1
-%define pkg_ver 2
+%define rel_ver 3.9.3
+%define pkg_ver 1
 %define _prefix /opt/zookeeper
 %global debug_package %{nil}
 
@@ -10,7 +10,7 @@ Release: %{pkg_ver}
 License: Apache-2.0 and OpenSSL and SSLeay and MIT and BSD
 Group: Applications/Databases
 URL: https://www.apache.org/dist/zookeeper/
-Source0: https://github.com/apache/zookeeper/archive/refs/tags/release-%{rel_ver}.tar.gz
+Source0: https://github.com/apache/zookeeper/archive/refs/tags/%{name}-release-%{rel_ver}.tar.gz
 Source1: zoo.cfg
 Source2: zookeeper.service
 Source3: zookeeper.sysconfig
@@ -82,6 +82,9 @@ exit 0
 %systemd_postun_with_restart zookeeper.service
 
 %changelog
+* Mon Nov 18 2024 dongjiao <dongjiao@kylinos.cn> - 3.9.3-1
+- update version 3.9.3 to fix CVE-2024-23944 CVE-2024-51504
+ 
 * Fri May 10 2024 Ge Wang <wang__ge@126.com> - 3.9.1-2
 - correct package groupId
 
