@@ -1,5 +1,5 @@
 %define rel_ver 3.9.3
-%define pkg_ver 1
+%define pkg_ver 2
 %define _prefix /opt/zookeeper
 %global debug_package %{nil}
 
@@ -16,6 +16,10 @@ Source2: zookeeper.service
 Source3: zookeeper.sysconfig
 Source4: log4j.properties 
 Source5: xmvn-reactor
+
+Patch1: Check-permissions-individually-during-admin-server-auth.patch
+Patch2: Check-permissions-individually-during-admin-server-auth-build-fix.patch
+
 BuildRoot: %{_tmppath}/%{name}-%{rel_ver}-%{release}-root
 BuildRequires: java-1.8.0-openjdk-devel,maven,hostname,maven-local,systemd
 Requires: java-1.8.0-openjdk,systemd
@@ -27,6 +31,9 @@ ZooKeeper is a centralized service for maintaining configuration information, na
 
 %prep
 %setup -q -n zookeeper-release-%{version}
+%patch -P 1 -p1
+%patch -P 2 -p1
+
 cp %{SOURCE5} ./.xmvn-reactor
 echo `pwd` > absolute_prefix.log
 sed -i 's/\//\\\//g' absolute_prefix.log
@@ -82,6 +89,9 @@ exit 0
 %systemd_postun_with_restart zookeeper.service
 
 %changelog
+* Thu Oct 23 2025 Deyuan Fan <fandeyuan@kylinos.cn> - 3.9.3-2
+- fix CVE-2025-58457
+
 * Mon Nov 18 2024 dongjiao <dongjiao@kylinos.cn> - 3.9.3-1
 - update version 3.9.3 to fix CVE-2024-23944 CVE-2024-51504
  
