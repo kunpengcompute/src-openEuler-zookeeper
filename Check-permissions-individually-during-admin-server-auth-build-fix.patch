@@ -1,0 +1,24 @@
+From a46eecfff01bbbdcc433c7684b2e666d35f26e3d Mon Sep 17 00:00:00 2001
+From: Andor Molnar <andor@cloudera.com>
+Date: Tue, 19 Aug 2025 14:41:22 -0500
+Subject: [PATCH] ZOOKEEPER-4964. Check permissions individually during admin
+ server auth [ADDENDUM] - build fix
+
+---
+ .../zookeeper/server/admin/SnapshotAndRestoreCommandTest.java   | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/zookeeper-server/src/test/java/org/apache/zookeeper/server/admin/SnapshotAndRestoreCommandTest.java b/zookeeper-server/src/test/java/org/apache/zookeeper/server/admin/SnapshotAndRestoreCommandTest.java
+index 03da02db82e..8e189188f78 100644
+--- a/zookeeper-server/src/test/java/org/apache/zookeeper/server/admin/SnapshotAndRestoreCommandTest.java
++++ b/zookeeper-server/src/test/java/org/apache/zookeeper/server/admin/SnapshotAndRestoreCommandTest.java
+@@ -20,8 +20,8 @@
+ 
+ import static org.apache.zookeeper.server.ZooKeeperServer.ZOOKEEPER_SERIALIZE_LAST_PROCESSED_ZXID_ENABLED;
+ import static org.apache.zookeeper.server.admin.CommandAuthTest.addAuthInfoForDigest;
+-import static org.apache.zookeeper.server.admin.CommandAuthTest.resetRootACL;
+ import static org.apache.zookeeper.server.admin.CommandAuthTest.genACLForDigest;
++import static org.apache.zookeeper.server.admin.CommandAuthTest.resetRootACL;
+ import static org.apache.zookeeper.server.admin.Commands.ADMIN_RATE_LIMITER_INTERVAL;
+ import static org.apache.zookeeper.server.admin.Commands.RestoreCommand.ADMIN_RESTORE_ENABLED;
+ import static org.apache.zookeeper.server.admin.Commands.SnapshotCommand.ADMIN_SNAPSHOT_ENABLED;
