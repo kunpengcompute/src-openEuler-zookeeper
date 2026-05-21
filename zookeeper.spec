@@ -1,7 +1,9 @@
 %define rel_ver 3.9.3
-%define pkg_ver 2
+%define pkg_ver 3
 %define _prefix /opt/zookeeper
 %global debug_package %{nil}
+%global _bindir /usr/bin
+%global __systemctl /usr/bin/systemctl
 
 Summary: High-performance coordination service for distributed applications.
 Name: zookeeper
@@ -89,6 +91,9 @@ exit 0
 %systemd_postun_with_restart zookeeper.service
 
 %changelog
+* Thu May 21 2026 xiexing <xiexing4@hisilicon.com> - 3.9.3-3
+- Resolving the systemctl error during the upgrade.
+
 * Thu Oct 23 2025 Deyuan Fan <fandeyuan@kylinos.cn> - 3.9.3-2
 - fix CVE-2025-58457
 
