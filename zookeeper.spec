@@ -1,9 +1,11 @@
 %define rel_ver 3.9.3
-%define pkg_ver 3
+%define pkg_ver 4
 %define _prefix /opt/zookeeper
 %global debug_package %{nil}
 %global _bindir /usr/bin
 %global __systemctl /usr/bin/systemctl
+%global zk_c_includedir /usr/include/zookeeper
+%global zk_c_libdir /usr/%{_lib}
 
 Summary: High-performance coordination service for distributed applications.
 Name: zookeeper
@@ -23,6 +25,8 @@ Patch1: Check-permissions-individually-during-admin-server-auth.patch
 Patch2: Check-permissions-individually-during-admin-server-auth-build-fix.patch
 
 BuildRoot: %{_tmppath}/%{name}-%{rel_ver}-%{release}-root
+BuildRequires: gcc gcc-c++ make automake autoconf libtool openssl-devel
+BuildRequires: cyrus-sasl-devel
 BuildRequires: java-1.8.0-openjdk-devel,maven,hostname,maven-local,systemd
 Requires: java-1.8.0-openjdk,systemd
 Provides: apache-zookeeper
@@ -30,6 +34,39 @@ Provides: mvn(org.apache.zookeeper:zookeeper)
 
 %description
 ZooKeeper is a centralized service for maintaining configuration information, naming, providing distributed synchronization, and providing group services.
+
+%package -n libzookeeper-mt2
+Summary: Multi threaded C bindings for zookeeper
+Group: System Environment/Libraries
+
+%description -n libzookeeper-mt2
+This package contains the multi-threaded runtime library for ZooKeeper C bindings.
+
+%package -n libzookeeper-st2
+Summary: Single threaded C bindings for zookeeper
+Group: System Environment/Libraries
+
+%description -n libzookeeper-st2
+This package contains the single-threaded runtime library for ZooKeeper C bindings.
+
+%package -n libzookeeper-mt-devel
+Summary: Development files for multi threaded zookeeper C bindings
+Group: Development/Libraries
+Requires: libzookeeper-mt2%{?_isa} = %{version}-%{release}
+Provides: libzookeeper-devel = %{version}-%{release}
+
+%description -n libzookeeper-mt-devel
+This package contains headers and development libraries for the multi-threaded
+ZooKeeper C bindings.
+
+%package -n libzookeeper-st-devel
+Summary: Development files for single threaded zookeeper C bindings
+Group: Development/Libraries
+Requires: libzookeeper-st2%{?_isa} = %{version}-%{release}
+
+%description -n libzookeeper-st-devel
+This package contains headers and development libraries for the single-threaded
+ZooKeeper C bindings.
 
 %prep
 %setup -q -n zookeeper-release-%{version}
@@ -43,7 +80,7 @@ absolute_prefix=`head -n 1 absolute_prefix.log`
 sed -i 's/absolute-prefix/'"$absolute_prefix"'/g' .xmvn-reactor
 
 %build
-mvn -DskipTests package
+mvn -DskipTests -DskipCppUnit -Dc-test-coverage-arg=--without-cppunit package -Pfull-build
 tar xvf zookeeper-assembly/target/apache-%{name}-%{rel_ver}-bin.tar.gz -C .
 cp -r apache-%{name}-%{rel_ver}-bin/lib .
 
@@ -53,6 +90,8 @@ cp -r apache-%{name}-%{rel_ver}-bin/lib .
 mkdir -p %{buildroot}%{_prefix}/bin
 mkdir -p %{buildroot}%{_prefix}/lib
 mkdir -p %{buildroot}%{_prefix}/conf
+mkdir -p %{buildroot}%{zk_c_includedir}
+mkdir -p %{buildroot}%{zk_c_libdir}
 mkdir -p %{buildroot}%{_localstatedir}/log/zookeeper
 mkdir -p %{buildroot}%{_localstatedir}/lib/zookeeper/data
 
@@ -63,6 +102,19 @@ install -p -D -m 644 %{S:1} %{buildroot}%{_prefix}/conf/zoo.cfg
 install -p -D -m 644 %{S:2} %{buildroot}%{_unitdir}/zookeeper.service
 install -p -D -m 644 %{S:3} %{buildroot}%{_sysconfdir}/sysconfig/zookeeper
 install -p -D -m 644 %{S:4} %{buildroot}%{_prefix}/conf/log4j.properties 
+
+install -p -m 644 zookeeper-client/zookeeper-client-c/generated/*.h %{buildroot}%{zk_c_includedir}/
+install -p -m 644 zookeeper-client/zookeeper-client-c/include/*.h %{buildroot}%{zk_c_includedir}/
+install -p -m 644 zookeeper-client/zookeeper-client-c/target/c/lib/libzookeeper_mt.a %{buildroot}%{zk_c_libdir}/
+install -p -m 644 zookeeper-client/zookeeper-client-c/target/c/lib/libzookeeper_st.a %{buildroot}%{zk_c_libdir}/
+
+for lib_file in zookeeper-client/zookeeper-client-c/target/c/lib/libzookeeper_*.so*; do
+    if [ -L "$lib_file" ]; then
+        ln -s "$(readlink "$lib_file")" "%{buildroot}%{zk_c_libdir}/$(basename "$lib_file")"
+    else
+        install -p -m 755 "$lib_file" %{buildroot}%{zk_c_libdir}/
+    fi
+done
 
 %clean
 rm -rf %{buildroot}
@@ -76,6 +128,26 @@ rm -rf %{buildroot}
 %{_unitdir}/zookeeper.service
 %config(noreplace) %{_sysconfdir}/sysconfig/zookeeper
 
+%files -n libzookeeper-mt2
+%defattr(-,root,root)
+%{zk_c_libdir}/libzookeeper_mt.so.*
+
+%files -n libzookeeper-st2
+%defattr(-,root,root)
+%{zk_c_libdir}/libzookeeper_st.so.*
+
+%files -n libzookeeper-mt-devel
+%defattr(-,root,root)
+%{zk_c_includedir}/
+%{zk_c_libdir}/libzookeeper_mt.so
+%{zk_c_libdir}/libzookeeper_mt.a
+
+%files -n libzookeeper-st-devel
+%defattr(-,root,root)
+%{zk_c_includedir}/
+%{zk_c_libdir}/libzookeeper_st.so
+%{zk_c_libdir}/libzookeeper_st.a
+
 %pre
 getent group zookeeper >/dev/null || groupadd -r zookeeper
 getent passwd zookeeper >/dev/null || useradd -r -g zookeeper -d / -s /sbin/nologin zookeeper
@@ -84,6 +156,12 @@ exit 0
 %post
 %systemd_post zookeeper.service
 
+%post -n libzookeeper-mt2 -p /sbin/ldconfig
+%postun -n libzookeeper-mt2 -p /sbin/ldconfig
+
+%post -n libzookeeper-st2 -p /sbin/ldconfig
+%postun -n libzookeeper-st2 -p /sbin/ldconfig
+
 %preun
 %systemd_preun zookeeper.service
 
@@ -91,6 +169,9 @@ exit 0
 %systemd_postun_with_restart zookeeper.service
 
 %changelog
+* Mon Jun 22 2026 lujiajun <lujiajun14@h-partners.com> - 3.9.3-4
+- Add ZooKeeper C client runtime and development subpackages.
+
 * Thu May 21 2026 xiexing <xiexing4@hisilicon.com> - 3.9.3-3
 - Resolving the systemctl error during the upgrade.
 
