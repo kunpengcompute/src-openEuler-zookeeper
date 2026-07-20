@@ -80,6 +80,9 @@ absolute_prefix=`head -n 1 absolute_prefix.log`
 sed -i 's/absolute-prefix/'"$absolute_prefix"'/g' .xmvn-reactor
 
 %build
+# The Anolis Maven launcher sources a broken maven.conf when JAVA_HOME is
+# unset. Resolve the JDK installed by java-1.8.0-openjdk-devel explicitly.
+export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"
 mvn -DskipTests -DskipCppUnit -Dc-test-coverage-arg=--without-cppunit package -Pfull-build
 tar xvf zookeeper-assembly/target/apache-%{name}-%{rel_ver}-bin.tar.gz -C .
 cp -r apache-%{name}-%{rel_ver}-bin/lib .
